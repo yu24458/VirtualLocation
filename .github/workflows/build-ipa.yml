@@ -1,0 +1,61 @@
+name: Build unsigned IPA
+
+# 在 GitHub 免费 macOS 云端机器上用 Xcode 编译 VirtualLocation，
+# 产出未签名 IPA（unsigned IPA），供爱思助手 / AltStore / Sideloadly
+# 用用户自己的 Apple ID 重签后安装。Windows 本地无法编译 iOS Swift，
+# 这是无需 Mac 获得 IPA 的标准路径。
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "ios/**"
+      - ".github/workflows/build-ipa.yml"
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Build app (unsigned, device arch)
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project VirtualLocation.xcodeproj \
+            -target VirtualLocation \
+            -configuration Release \
+            -sdk iphoneos \
+            build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CONFIGURATION_BUILD_DIR="${GITHUB_WORKSPACE}/build"
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="build/Release-iphoneos/VirtualLocation.app"
+          test -d "$APP_PATH" || { echo "未找到 $APP_PATH"; exit 1; }
+          echo "-- 校验产物架构（应为 arm64）--"
+          file "$APP_PATH/VirtualLocation"
+          rm -rf ipa && mkdir -p ipa/Payload
+          cp -R "$APP_PATH" ipa/Payload/
+          (cd ipa && zip -qry "../VirtualLocation-unsigned.ipa" Payload)
+          ls -lh VirtualLocation-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VirtualLocation-unsigned-ipa
+          path: VirtualLocation-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
