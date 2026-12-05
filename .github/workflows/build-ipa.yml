@@ -43,8 +43,11 @@ jobs:
       - name: Package unsigned IPA
         run: |
           set -euo pipefail
-          APP_PATH="build/Release-iphoneos/VirtualLocation.app"
-          test -d "$APP_PATH" || { echo "未找到 $APP_PATH"; exit 1; }
+          # CONFIGURATION_BUILD_DIR is explicit, so the .app lands directly
+          # under build/ (no Release-iphoneos suffix). Locate it robustly.
+          APP_PATH="$(find "$GITHUB_WORKSPACE/build" -type d -name 'VirtualLocation.app' -print -quit)"
+          test -n "$APP_PATH" && test -d "$APP_PATH" || { echo "未找到 VirtualLocation.app"; exit 1; }
+          echo "APP_PATH=$APP_PATH"
           echo "-- 校验产物架构（应为 arm64）--"
           file "$APP_PATH/VirtualLocation"
           rm -rf ipa && mkdir -p ipa/Payload

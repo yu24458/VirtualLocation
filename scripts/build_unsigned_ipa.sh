@@ -14,7 +14,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD_DIR="$ROOT/build"
 DIST_DIR="$ROOT/dist"
-APP_PATH="$BUILD_DIR/Release-iphoneos/VirtualLocation.app"
+# With an explicit CONFIGURATION_BUILD_DIR the .app lands directly in
+# $BUILD_DIR (no Release-iphoneos suffix); locate it robustly.
+APP_PATH="$(find "$BUILD_DIR" -type d -name 'VirtualLocation.app' -print -quit)"
 IPA_PATH="$ROOT/VirtualLocation-unsigned.ipa"
 
 echo "==> 检查 Xcode"
