@@ -1,0 +1,12 @@
+# 统一换行符：仓库内一律 LF，避免 Windows 工作副本的 CRLF
+# 破坏 shell 脚本（build_unsigned_ipa.sh / setup_mac.sh 等）
+# 与 GitHub Actions workflow 在 macOS runner 上的执行。
+* text=auto eol=lf
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.swift text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.pbxproj text eol=lf
+*.plist text eol=lf
